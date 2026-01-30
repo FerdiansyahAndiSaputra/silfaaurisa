@@ -298,7 +298,11 @@
     <div class="calendar-toggle" onclick="toggleCalendar()">📅</div>
 
     <div class="calendar-wrapper" id="calendarWrapper">
-        <div class="calendar-header" id="calTitle"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <button style="width: 40px; padding: 8px; margin: 0;" onclick="prevMonth()">◀</button>
+            <div class="calendar-header" id="calTitle" style="flex: 1; text-align: center; margin: 0;"></div>
+            <button style="width: 40px; padding: 8px; margin: 0;" onclick="nextMonth()">▶</button>
+        </div>
         <div class="calendar" id="calendarGrid"></div>
     </div>
 
@@ -491,92 +495,170 @@
 
         /* ===== DATE INFO ===== */
         const today = new Date();
-        const year = today.getFullYear();
-        const month = today.getMonth();
+        let year = today.getFullYear();
+        let month = today.getMonth();
 
         const monthNames = [
             "Januari", "Februari", "Maret", "April", "Mei", "Juni",
             "Juli", "Agustus", "September", "Oktober", "November", "Desember"
         ];
 
-        calTitle.innerText = monthNames[month] + " " + year;
         const calendarGrid = document.getElementById("calendarGrid");
 
-        /* ===== HEADER DAYS ===== */
-        ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].forEach(d => {
-            const el = document.createElement("div");
-            el.innerText = d;
-            el.className = "day-name";
-            calendarGrid.appendChild(el);
-        });
+        /* ===== RENDER CALENDAR ===== */
+        function renderCalendar() {
+            // Clear previous calendar
+            calendarGrid.innerHTML = "";
 
-        /* ===== CALENDAR BUILD ===== */
-        const firstDay = new Date(year, month, 1).getDay();
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
+            // Update title
+            document.getElementById("calTitle").innerText = monthNames[month] + " " + year;
 
-        for (let i = 0; i < firstDay; i++) {
-            calendarGrid.appendChild(document.createElement("div"));
-        }
+            /* ===== HEADER DAYS ===== */
+            ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].forEach(d => {
+                const el = document.createElement("div");
+                el.innerText = d;
+                el.className = "day-name";
+                calendarGrid.appendChild(el);
+            });
 
-        for (let day = 1; day <= daysInMonth; day++) {
-            const dateKey = `${year}-${month}-${day}`;
-            const cell = document.createElement("div");
-            cell.className = "day";
-            cell.innerText = day;
+            /* ===== CALENDAR BUILD ===== */
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-            if (calendarData[dateKey]) {
-                cell.classList.add(calendarData[dateKey].type);
-                const noteIcon = document.createElement("span");
-                noteIcon.className = "note";
-                noteIcon.innerText = "📝";
-                cell.appendChild(noteIcon);
+            for (let i = 0; i < firstDay; i++) {
+                calendarGrid.appendChild(document.createElement("div"));
             }
 
-            /* ===== CLICK EVENT ===== */
-            cell.onclick = () => {
-                // 🔹 JIKA SUDAH ADA DATA → TAMPILKAN POPUP
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = `${year}-${month}-${day}`;
+                const cell = document.createElement("div");
+                cell.className = "day";
+                cell.innerText = day;
+
                 if (calendarData[dateKey]) {
-                    alert(
-                        `📅 ${day} ${monthNames[month]} ${year}
+                    cell.classList.add(calendarData[dateKey].type);
+                    const noteIcon = document.createElement("span");
+                    noteIcon.className = "note";
+                    noteIcon.innerText = "📝";
+                    cell.appendChild(noteIcon);
+                }
+
+                /* ===== CLICK EVENT ===== */
+                cell.onclick = () => {
+                    // 🔹 JIKA SUDAH ADA DATA → TAMPILKAN MENU EDIT/HAPUS
+                    if (calendarData[dateKey]) {
+                        const action = prompt(
+                            `📅 ${day} ${monthNames[month]} ${year}
+
+Jenis: ${calendarData[dateKey].type.replace("mark-","")}
+Catatan: ${calendarData[dateKey].note || "-"}
+
+Pilih:
+1 = Lihat
+2 = Edit
+3 = Hapus
+Kosong = batal`
+                        );
+
+                        if (!action) return;
+
+                        if (action === "1") {
+                            alert(
+                                `📅 ${day} ${monthNames[month]} ${year}
 
 Jenis: ${calendarData[dateKey].type.replace("mark-","")}
 Catatan:
 ${calendarData[dateKey].note || "-"}`
-                    );
-                    return;
-                }
-
-                // 🔹 INPUT BARU
-                const choice = prompt(
-                    `Pilih jenis:
+                            );
+                        } else if (action === "2") {
+                            // EDIT
+                            const choice = prompt(
+                                `Edit jenis:
 1 = Belajar
 2 = Ujian
 3 = Libur
 Kosong = batal`
-                );
+                            );
 
-                if (!choice) return;
+                            if (!choice) return;
 
-                let type = "mark-study";
-                if (choice === "2") type = "mark-exam";
-                if (choice === "3") type = "mark-holiday";
+                            let type = "mark-study";
+                            if (choice === "2") type = "mark-exam";
+                            if (choice === "3") type = "mark-holiday";
 
-                const note = prompt("Catatan (opsional):");
+                            const note = prompt("Catatan (opsional):", calendarData[dateKey].note);
 
-                calendarData[dateKey] = {
-                    type,
-                    note
+                            calendarData[dateKey] = {
+                                type,
+                                note
+                            };
+                            saveCalendar();
+                            renderCalendar();
+                            alert("✅ Data berhasil diperbarui");
+                        } else if (action === "3") {
+                            // DELETE
+                            if (confirm("Hapus data ini?")) {
+                                delete calendarData[dateKey];
+                                saveCalendar();
+                                renderCalendar();
+                                alert("✅ Data berhasil dihapus");
+                            }
+                        }
+                        return;
+                    }
+
+                    // 🔹 INPUT BARU (CREATE)
+                    const choice = prompt(
+                        `Pilih jenis:
+1 = Belajar
+2 = Ujian
+3 = Libur
+Kosong = batal`
+                    );
+
+                    if (!choice) return;
+
+                    let type = "mark-study";
+                    if (choice === "2") type = "mark-exam";
+                    if (choice === "3") type = "mark-holiday";
+
+                    const note = prompt("Catatan (opsional):");
+
+                    calendarData[dateKey] = {
+                        type,
+                        note
+                    };
+                    saveCalendar();
+                    renderCalendar();
+                    alert("✅ Data berhasil ditambahkan");
                 };
-                saveCalendar();
-                location.reload();
-            };
 
-            calendarGrid.appendChild(cell);
+                calendarGrid.appendChild(cell);
+            }
+        }
+
+        /* ===== MONTH NAVIGATION ===== */
+        function prevMonth() {
+            month--;
+            if (month < 0) {
+                month = 11;
+                year--;
+            }
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            month++;
+            if (month > 11) {
+                month = 0;
+                year++;
+            }
+            renderCalendar();
         }
 
         /* ===== SYNC JADWAL → KALENDER ===== */
         if (schedulesData.some(s => s.type === "study")) {
-            const todayKey = `${year}-${month}-${today.getDate()}`;
+            const todayKey = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
             if (!calendarData[todayKey]) {
                 calendarData[todayKey] = {
                     type: "mark-study",
@@ -590,6 +672,29 @@ Kosong = batal`
         function saveCalendar() {
             localStorage.setItem("calendarData", JSON.stringify(calendarData));
         }
+
+        // Initial render
+        renderCalendar();
+    </script>
+
+    <script>
+        /* ===== SAFE OVERRIDE NEXT / PREV BULAN ===== */
+        /* TANPA MENGUBAH KODE ASLI */
+
+        (function() {
+            if (typeof changeMonth === "function") {
+                const originalChangeMonth = changeMonth;
+
+                window.changeMonth = function(step) {
+                    originalChangeMonth(step);
+
+                    // paksa render ulang (Safari safe)
+                    if (typeof renderCalendar === "function") {
+                        renderCalendar();
+                    }
+                };
+            }
+        })();
     </script>
 
 
